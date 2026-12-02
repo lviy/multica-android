@@ -107,6 +107,36 @@ func TestTunnelEndToEnd(t *testing.T) {
 	response.Body.Close()
 }
 
+func TestProxiedCORSHeadersAreNotDuplicated(t *testing.T) {
+	stack := newIntegrationStack(t)
+	waitForBridge(t, stack.relayURL)
+
+	request, err := http.NewRequest(http.MethodGet, stack.relayURL+"/cors", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Origin", stack.relayURL)
+	response, err := stack.client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	assertIntegrationStatus(t, response, http.StatusOK)
+
+	for _, check := range []struct {
+		header string
+		want   string
+	}{
+		{header: "Access-Control-Allow-Origin", want: stack.relayURL},
+		{header: "Access-Control-Allow-Credentials", want: "true"},
+	} {
+		values := response.Header.Values(check.header)
+		if len(values) != 1 || values[0] != check.want {
+			t.Fatalf("%s values = %q, want exactly %q", check.header, values, check.want)
+		}
+	}
+}
+
 func TestWebSocketRequiresAuthentication(t *testing.T) {
 	stack := newIntegrationStack(t)
 	waitForBridge(t, stack.relayURL)
@@ -167,6 +197,10 @@ func newIntegrationStack(t *testing.T) *integrationStack {
 		switch r.URL.Path {
 		case "/hello":
 			_, _ = io.WriteString(w, "hello from upstream")
+		case "/cors":
+			w.Header().Set("Access-Control-Allow-Origin", "https://upstream.example.com")
+			w.Header().Set("Access-Control-Allow-Credentials", "true")
+			_, _ = io.WriteString(w, "cors response")
 		case "/set-cookie":
 			http.SetCookie(w, &http.Cookie{Name: "upstream_cookie", Value: "present", Path: "/", HttpOnly: true})
 			w.WriteHeader(http.StatusNoContent)

@@ -111,6 +111,14 @@ func NewServer(cfg Config) (*Server, error) {
 		},
 		Transport:     s.transport,
 		FlushInterval: 100 * time.Millisecond,
+		ModifyResponse: func(res *http.Response) error {
+			if res.Request != nil && res.Request.Header.Get("Origin") != "" {
+				// originMiddleware emits the canonical pair; do not append upstream copies.
+				res.Header.Del("Access-Control-Allow-Origin")
+				res.Header.Del("Access-Control-Allow-Credentials")
+			}
+			return nil
+		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			status := http.StatusBadGateway
 			if errors.Is(err, errBridgeUnavailable) {
