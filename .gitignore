@@ -1,0 +1,32 @@
+# Android / Gradle
+*.iml
+.gradle/
+local.properties
+.idea/
+.DS_Store
+build/
+android/build/
+android/*/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+*.jks
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Go / Tunnel
+tunnel/bin/
+*.exe
+*.out
+*.test
+coverage.txt
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
