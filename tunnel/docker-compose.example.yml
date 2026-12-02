@@ -1,0 +1,14 @@
+services:
+  relay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      MULTICA_RELAY_LISTEN: ":8080"
+      MULTICA_CLIENT_TOKEN: "${MULTICA_CLIENT_TOKEN:?set a random client token}"
+      MULTICA_BRIDGE_SECRET: "${MULTICA_BRIDGE_SECRET:?set a random bridge secret}"
+      MULTICA_TUNNEL_DOMAIN: "${MULTICA_TUNNEL_DOMAIN:-}"
+      MULTICA_ALLOWED_ORIGINS: "${MULTICA_ALLOWED_ORIGINS:-}"
+    ports:
+      - "8080:8080"
